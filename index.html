@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Haidku — Pelacak Haid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Satisfy&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html{ -webkit-tap-highlight-color: transparent; }
+
+  :root{
+    --accent:    #DB2777;
+    --accent-g:  linear-gradient(135deg, #DB2777, #F472B6);
+    --fertile-g: linear-gradient(135deg, #F59E0B, #FCD34D);
+    --ovulation-g: linear-gradient(135deg, #EA580C, #FDBA74);
+    --cycle-g:   linear-gradient(135deg, #7C3AED, #C084FC);
+
+    --surface:   #FFFFFF;
+    --card:      rgba(255,255,255,.75);
+    --card-hov:  #FFFFFF;
+    --border:    rgba(0,0,0,.07);
+    --text:      #2B0F1E;
+    --muted:     #8A6478;
+    --dim:       #C79FB4;
+    --input-bg:  #FBF7F9;
+    --input-bdr: rgba(0,0,0,.10);
+    --sep:       rgba(0,0,0,.05);
+    --shadow-lg: 0 4px 24px rgba(0,0,0,.08);
+    --period:    #DB2777;
+    --fertile:   #F59E0B;
+    --ovulation: #EA580C;
+    --track:     rgba(219,39,119,.10);
+  }
+  body.dark{
+    --surface:   #1E0F19;
+    --card:      rgba(255,255,255,.045);
+    --card-hov:  rgba(255,255,255,.08);
+    --border:    rgba(255,255,255,.08);
+    --text:      #F5E9F0;
+    --muted:     #B993AA;
+    --dim:       #5C3F4E;
+    --input-bg:  rgba(255,255,255,.06);
+    --input-bdr: rgba(255,255,255,.10);
+    --sep:       rgba(255,255,255,.06);
+    --shadow-lg: 0 4px 24px rgba(0,0,0,.35);
+    --track:     rgba(255,255,255,.06);
+  }
+
+  body{
+    min-height: 100dvh;
+    background: linear-gradient(160deg, #FFF0F5 0%, #FFF7F9 50%, #FCE7F3 100%);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--text);
+  }
+  body.dark{
+    background: linear-gradient(160deg, #170A12 0%, #1E0F19 50%, #150912 100%);
+  }
+
+  ::-webkit-scrollbar{ width:4px; height:4px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background: rgba(219,39,119,.25); border-radius:2px; }
+
+  .orb-a{
+    position: fixed; top:-100px; right:-80px; pointer-events:none; z-index:0;
+    width:340px; height:340px; border-radius:50%;
+    background: radial-gradient(circle, rgba(219,39,119,.16), transparent 70%);
+    animation: orb 9s ease-in-out infinite;
+  }
+  .orb-b{
+    position: fixed; bottom:40px; left:-70px; pointer-events:none; z-index:0;
+    width:280px; height:280px; border-radius:50%;
+    background: radial-gradient(circle, rgba(245,158,11,.13), transparent 70%);
+    animation: orb 12s ease-in-out infinite reverse;
+  }
+  @keyframes orb{ 0%,100%{transform:translate(0,0)} 50%{transform:translate(20px,-20px)} }
+
+  .page{
+    position: relative; z-index: 1;
+    max-width: 480px; margin: 0 auto;
+    padding: 0 16px 64px;
+  }
+
+  header.app-header{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding: 26px 0 18px;
+  }
+  .app-header-eyebrow{
+    font-family: 'Satisfy', cursive; font-size: 19px; font-weight:400;
+    color: var(--accent); margin-bottom: 2px; line-height:1.3;
+  }
+  .app-header-title{ font-size: 30px; font-weight: 900; line-height:1.15; color: var(--text); }
+  .app-header-title span{
+    background: var(--accent-g); -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .app-header-actions{ display:flex; align-items:center; gap:8px; margin-top:2px; }
+  .pill-btn{
+    border-radius:50px; padding:7px 10px; display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--border); cursor:pointer; transition:opacity .15s, background .15s;
+    color: var(--muted); font-family:inherit;
+  }
+  body:not(.dark) .pill-btn{ background: rgba(0,0,0,.05); }
+  body.dark .pill-btn{ background: rgba(255,255,255,.08); }
+  .pill-btn:hover{ opacity:.8; }
+
+  .card-glass{
+    background: var(--card); border:1px solid var(--border); border-radius:20px;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--shadow-lg);
+    padding: 22px; margin-bottom:16px;
+  }
+
+  /* Segmented pill tabs */
+  .tabs{
+    display:flex; gap:3px; background: var(--input-bg); border:1px solid var(--border);
+    padding:4px; border-radius:14px; margin-bottom:16px;
+  }
+  .tab-btn{
+    flex:1; border:none; background:none; padding:10px 12px; border-radius:10px;
+    font-family:'Inter',sans-serif; font-weight:700; font-size:13px; color: var(--muted);
+    cursor:pointer; transition: background .18s, color .18s;
+  }
+  .tab-btn.active{ background: var(--accent-g); color:#fff; box-shadow: 0 4px 14px rgba(219,39,119,.35); }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  .wheel-wrap{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .wheel-svg{ width:100%; max-width:280px; height:auto; }
+  .center-status{ margin-top:2px; }
+  .center-num{ font-size:14px; color: var(--muted); font-weight:500; }
+  .quick-action{
+    margin-top:18px; width:100%; border:none; border-radius:14px; padding:14px 18px;
+    font-family:'Inter',sans-serif; font-weight:700; font-size:14px; cursor:pointer;
+    background: var(--accent-g); color:#fff;
+    box-shadow: 0 6px 20px rgba(219,39,119,.35);
+    transition: opacity .15s, transform .1s;
+  }
+  .quick-action:hover{ opacity:.9; }
+  .quick-action:active{ transform: scale(.98); }
+  .quick-action.secondary{
+    background: var(--input-bg); color: var(--accent); border:1.5px solid var(--accent); box-shadow:none;
+  }
+
+  .legend{ display:flex; justify-content:center; gap:14px; margin-top:16px; flex-wrap:wrap; }
+  .legend-item{ display:flex; align-items:center; gap:6px; font-size:11px; color: var(--muted); font-weight:600; }
+  .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  .stats-row{ display:flex; gap:10px; }
+  .stat-card{
+    flex:1; border-radius:16px; padding:14px 10px; text-align:center;
+    box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  }
+  .stat-card-label{ font-size:9px; color:rgba(255,255,255,.75); font-weight:700; letter-spacing:.6px; text-transform:uppercase; margin-bottom:4px; }
+  .stat-card-val{ font-size:20px; font-weight:800; color:#fff; }
+
+  h2.section-title{ font-size:15px; font-weight:800; margin:0 0 12px; color: var(--text); }
+
+  .cal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .cal-nav{
+    width:32px; height:32px; border-radius:9px; border:1px solid var(--border);
+    background: var(--input-bg); color: var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition: background .15s, color .15s;
+  }
+  .cal-nav:hover{ color: var(--accent); background: rgba(219,39,119,.1); }
+  .cal-weekdays{ display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:10px; color: var(--dim); font-weight:700; margin-bottom:4px; text-transform:uppercase; letter-spacing:.4px; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .cal-cell{ aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:12.5px; border-radius:9px; color: var(--text); position:relative; font-weight:500; }
+  .cal-cell.empty{ visibility:hidden; }
+  .cal-cell.in-period{ background: var(--accent-g); color:#fff; font-weight:700; box-shadow:0 2px 8px rgba(219,39,119,.3); }
+  .cal-cell.in-fertile{ background: rgba(245,158,11,.16); }
+  .cal-cell.is-ovulation{ background: var(--ovulation-g); color:#fff; font-weight:700; }
+  .cal-cell.predicted-period{ border:1.5px dashed var(--period); color: var(--period); font-weight:700; }
+  .cal-cell.predicted-fertile{ border:1.5px dashed var(--fertile); }
+  .cal-cell.predicted-ovulation{ border:1.5px dashed var(--ovulation); color: var(--ovulation); font-weight:700; }
+  .cal-cell.today{ box-shadow: 0 0 0 2px var(--accent) inset; }
+  .cal-caption{ font-size:11px; color: var(--muted); text-align:center; margin:12px 0 0; }
+
+  .entry-row{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:12px 13px; border-radius:14px; background: var(--card); border:1px solid var(--border);
+    margin-bottom:8px; transition: background .2s, transform .15s;
+  }
+  .entry-row:hover{ background: var(--card-hov); transform: translateX(2px); }
+  .entry-main .dates{ font-weight:700; font-size:13.5px; color: var(--text); }
+  .entry-main .meta{ font-size:11.5px; color: var(--muted); margin-top:2px; font-weight:500; }
+  .entry-main .note{ font-size:11.5px; color: var(--dim); font-style:italic; margin-top:3px; }
+  .del-btn{
+    width:28px; height:28px; border-radius:9px; border:1px solid var(--border); background:transparent;
+    color: var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .del-btn:hover{ background: rgba(248,113,113,.14); color:#F87171; border-color: rgba(248,113,113,.3); }
+
+  .empty-note{ color: var(--muted); font-size:13px; text-align:center; padding:14px 4px; }
+
+  .toggle-form-btn{
+    width:100%; text-align:left; background:none; border:none; padding:6px 0 10px;
+    color: var(--accent); font-weight:700; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:6px;
+  }
+  form.manual-form{ display:none; flex-direction:column; gap:10px; padding-top:4px; }
+  form.manual-form.open{ display:flex; }
+  .form-row{ display:flex; gap:10px; }
+  .form-field{ flex:1; display:flex; flex-direction:column; gap:4px; }
+  .form-field label{ font-size:11px; color: var(--muted); font-weight:700; }
+  .form-field input, .form-field textarea{
+    border:1.5px solid var(--input-bdr); border-radius:12px; padding:9px 11px;
+    font-family:'Inter',sans-serif; font-size:13.5px; color: var(--text); background: var(--input-bg);
+    outline:none; transition: border-color .2s, box-shadow .2s;
+  }
+  .form-field input:focus, .form-field textarea:focus{ border-color: var(--accent); box-shadow:0 0 0 3px rgba(219,39,119,.15); }
+  .form-field textarea{ resize:vertical; min-height:44px; }
+  .form-submit{
+    align-self:flex-start; border:none; background: var(--accent-g); color:#fff; font-weight:700; font-size:13px;
+    padding:10px 18px; border-radius:11px; cursor:pointer; margin-top:2px;
+    box-shadow: 0 4px 14px rgba(219,39,119,.3);
+  }
+  .form-submit:hover{ opacity:.9; }
+  .form-error{ font-size:12px; color:#F87171; display:none; font-weight:600; }
+
+  .settings-panel{ display:flex; flex-direction:column; gap:12px; }
+
+  footer.app-footer{ text-align:center; font-size:11px; color: var(--dim); margin-top:20px; line-height:1.7; padding: 0 8px; }
+
+  @media (prefers-reduced-motion: no-preference){
+    .pulse{ animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.55} }
+  }
+</style>
+</head>
+<body>
+<div class="orb-a"></div>
+<div class="orb-b"></div>
+
+<div class="page">
+
+  <header class="app-header">
+    <div>
+      <div class="app-header-eyebrow">Tracker</div>
+      <div class="app-header-title"><span>Haid</span>ku</div>
+    </div>
+    <div class="app-header-actions">
+      <button class="pill-btn" id="switchAccountBtn" title="Ganti akun" aria-label="Ganti akun" style="display:none;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      </button>
+      </button>
+      <button class="pill-btn" id="darkToggle" title="Ganti tema" aria-label="Ganti tema">
+        <svg id="darkIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+      </button>
+      <button class="pill-btn" id="settingsBtn" title="Pengaturan" aria-label="Pengaturan" style="display:none;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="card-glass" id="loginCard">
+    <h2 class="section-title">Masuk</h2>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">Ketik username untuk memuat catatanmu. Pakai username yang sama di device lain biar datanya nyambung otomatis — tanpa perlu password.</p>
+    <div class="form-field">
+      <label for="usernameInput">Username</label>
+      <input type="text" id="usernameInput" placeholder="contoh: khamidatun" autocomplete="off">
+    </div>
+    <div class="form-error" id="usernameError">Username tidak boleh kosong.</div>
+    <p style="font-size:11px;color:var(--dim);margin:10px 0 0;line-height:1.6;">Karena tanpa password, siapa pun yang tahu username ini bisa melihat data yang sama. Pilih username yang unik dan tidak mudah ditebak orang lain.</p>
+    <button class="form-submit" id="loginBtn" style="margin-top:12px;width:100%;">Lanjutkan</button>
+  </div>
+
+  <div id="appContent" style="display:none;">
+
+  <div class="card-glass" id="settingsCard" style="display:none;">
+    <h2 class="section-title">Pengaturan</h2>
+    <div class="settings-panel">
+      <div class="form-row">
+        <div class="form-field">
+          <label for="setCycle">Perkiraan panjang siklus (hari)</label>
+          <input type="number" id="setCycle" min="15" max="60">
+        </div>
+        <div class="form-field">
+          <label for="setPeriod">Perkiraan lama haid (hari)</label>
+          <input type="number" id="setPeriod" min="1" max="15">
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);">Angka ini dipakai sebelum ada cukup catatan. Setelah kamu mencatat 2 siklus atau lebih, aplikasi otomatis menghitung rata-rata dari data asli.</p>
+      <button class="form-submit" id="saveSettingsBtn">Simpan Pengaturan</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tabWheelBtn" role="tab" aria-selected="true">Roda Siklus</button>
+    <button class="tab-btn" id="tabCalBtn" role="tab" aria-selected="false">Kalender</button>
+  </div>
+
+  <div class="tab-panel active" id="panelWheel">
+    <div class="card-glass wheel-wrap">
+      <svg class="wheel-svg" id="wheelSvg" viewBox="0 0 320 320"></svg>
+      <div class="center-status">
+        <div class="center-num" id="subLine">Memuat catatan…</div>
+      </div>
+      <button class="quick-action" id="quickActionBtn">…</button>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:var(--period);"></span>Masa haid</span>
+        <span class="legend-item"><span class="dot" style="background:var(--fertile);"></span>Masa subur</span>
+        <span class="legend-item"><span class="dot" style="background:var(--ovulation);"></span>Ovulasi</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panelCal">
+    <div class="card-glass">
+      <div class="cal-header">
+        <button class="cal-nav" id="calPrev" aria-label="Bulan sebelumnya">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <h2 class="section-title" id="calMonthLabel" style="margin:0;">—</h2>
+        <button class="cal-nav" id="calNext" aria-label="Bulan berikutnya">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+      <div class="cal-weekdays">
+        <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <p class="cal-caption">Garis putus-putus = perkiraan berdasarkan rata-rata siklusmu, bukan kepastian.</p>
+    </div>
+  </div>
+
+  <div class="stats-row" style="margin-bottom:16px;">
+    <div class="stat-card" style="background:var(--cycle-g);">
+      <div class="stat-card-label">Rata-rata Siklus</div>
+      <div class="stat-card-val" id="statCycle">–</div>
+    </div>
+    <div class="stat-card" style="background:var(--accent-g);">
+      <div class="stat-card-label">Lama Haid</div>
+      <div class="stat-card-val" id="statPeriod">–</div>
+    </div>
+    <div class="stat-card" style="background:var(--fertile-g);">
+      <div class="stat-card-label">Tercatat</div>
+      <div class="stat-card-val" id="statCount">0</div>
+    </div>
+  </div>
+
+  <div class="card-glass">
+    <h2 class="section-title">Riwayat</h2>
+    <div id="entryList"></div>
+    <button class="toggle-form-btn" id="toggleFormBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Tambah catatan manual
+    </button>
+    <form class="manual-form" id="manualForm">
+      <div class="form-row">
+        <div class="form-field">
+          <label for="inpStart">Tanggal mulai</label>
+          <input type="date" id="inpStart" required>
+        </div>
+        <div class="form-field">
+          <label for="inpEnd">Tanggal selesai (opsional)</label>
+          <input type="date" id="inpEnd">
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="inpNote">Catatan (opsional)</label>
+        <textarea id="inpNote" placeholder="Contoh: kram lebih berat dari biasanya"></textarea>
+      </div>
+      <div class="form-error" id="formError">Tanggal selesai tidak boleh sebelum tanggal mulai.</div>
+      <button type="submit" class="form-submit">Simpan Catatan</button>
+    </form>
+  </div>
+
+  </div>
+
+  <footer class="app-footer">Data tersimpan di bawah username-mu dan bisa diakses dari device mana pun dengan username yang sama.<br>Haidku membantu mencatat pola, bukan pengganti saran medis.</footer>
+</div>
+
+<script>
+(function(){
+  const DEFAULTS = { cycleLength: 28, periodLength: 5 };
+  let entries = [];
+  let settings = { ...DEFAULTS };
+  let uiPrefs = { dark: false };
+  let currentUsername = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function normalizeUsername(u){ return u.trim().toLowerCase().replace(/\s+/g, ''); }
+  function entriesKey(){ return `period-entries:${currentUsername}`; }
+  function settingsKey(){ return `period-settings:${currentUsername}`; }
+
+  function toDateOnly(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function today(){ return toDateOnly(new Date()); }
+  function parseISO(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+  function toISO(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+  function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+  function daysBetween(a,b){ return Math.round((toDateOnly(b)-toDateOnly(a))/86400000); }
+  const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const FULL_MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  function fmt(d){ return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; }
+  function fmtShort(d){ return `${d.getDate()} ${MONTHS[d.getMonth()]}`; }
+
+  let calMonth = new Date(today().getFullYear(), today().getMonth(), 1);
+
+  async function loadData(){
+    try{ const e = await withRetry(()=> window.storage.get(entriesKey(), true), 1); entries = e ? JSON.parse(e.value) : []; }
+    catch(err){ entries = []; console.warn('Gagal memuat catatan, mulai dengan daftar kosong', err); }
+    try{ const s = await withRetry(()=> window.storage.get(settingsKey(), true), 1); settings = s ? { ...DEFAULTS, ...JSON.parse(s.value) } : { ...DEFAULTS }; }
+    catch(err){ settings = { ...DEFAULTS }; }
+    try{ const p = await withRetry(()=> window.storage.get('period-ui-prefs', false), 1); uiPrefs = p ? { ...uiPrefs, ...JSON.parse(p.value) } : { ...uiPrefs }; }
+    catch(err){ uiPrefs = { dark:false }; }
+    entries.sort((a,b)=> parseISO(a.start) - parseISO(b.start));
+  }
+  async function withRetry(fn, retries=2, delayMs=400){
+    let lastErr;
+    for(let i=0;i<=retries;i++){
+      try{ return await fn(); }
+      catch(err){ lastErr = err; if(i<retries) await new Promise(r=>setTimeout(r, delayMs)); }
+    }
+    throw lastErr;
+  }
+
+  let toastTimer = null;
+  function showToast(msg){
+    let el = $('toastBanner');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'toastBanner';
+      el.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:12px;box-shadow:var(--shadow-lg);font-size:12.5px;font-weight:600;z-index:999;max-width:90vw;text-align:center;';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>{ el.style.display = 'none'; }, 3500);
+  }
+
+  async function saveEntries(){
+    try{ await withRetry(()=> window.storage.set(entriesKey(), JSON.stringify(entries), true)); }
+    catch(err){ console.error('Gagal menyimpan catatan', err); showToast('Gagal menyimpan catatan. Periksa koneksimu dan coba lagi.'); }
+  }
+  async function saveSettings(){
+    try{ await withRetry(()=> window.storage.set(settingsKey(), JSON.stringify(settings), true)); }
+    catch(err){ console.error('Gagal menyimpan pengaturan', err); showToast('Gagal menyimpan pengaturan. Coba lagi sebentar.'); }
+  }
+  async function saveUiPrefs(){
+    try{ await withRetry(()=> window.storage.set('period-ui-prefs', JSON.stringify(uiPrefs), false), 1); }
+    catch(err){ console.warn('Gagal menyimpan preferensi tampilan (non-kritis)', err); }
+  }
+  async function rememberUsername(u){
+    try{ await withRetry(()=> window.storage.set('period-last-username', u, false), 1); }
+    catch(err){ console.warn('Gagal menyimpan username di device ini (non-kritis)', err); }
+  }
+  async function getRememberedUsername(){
+    try{ const r = await withRetry(()=> window.storage.get('period-last-username', false), 1); return r ? r.value : null; }
+    catch(err){ return null; }
+  }
+
+  function applyDarkMode(){
+    document.body.classList.toggle('dark', !!uiPrefs.dark);
+    const icon = $('darkIcon');
+    if(uiPrefs.dark){
+      icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+    } else {
+      icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+    }
+  }
+
+  function computeStats(){
+    const starts = entries.map(e=>parseISO(e.start));
+    let cycleLenAvg = settings.cycleLength;
+    if(starts.length >= 2){
+      let diffs = [];
+      for(let i=1;i<starts.length;i++) diffs.push(daysBetween(starts[i-1], starts[i]));
+      cycleLenAvg = Math.round(diffs.reduce((a,b)=>a+b,0)/diffs.length);
+    }
+    const durations = entries.filter(e=>e.end).map(e=> daysBetween(parseISO(e.start), parseISO(e.end)) + 1);
+    let periodLenAvg = settings.periodLength;
+    if(durations.length){ periodLenAvg = Math.round(durations.reduce((a,b)=>a+b,0)/durations.length); }
+    return { cycleLenAvg, periodLenAvg, cycleCount: starts.length };
+  }
+
+  function pointOnCircle(cx,cy,r,angleDeg){ const rad = (angleDeg - 90) * Math.PI/180; return { x: cx + r*Math.cos(rad), y: cy + r*Math.sin(rad) }; }
+  function describeArc(cx,cy,r,startAngle,endAngle){
+    if(endAngle - startAngle >= 359.9) endAngle = startAngle + 359.9;
+    const start = pointOnCircle(cx,cy,r,endAngle);
+    const end = pointOnCircle(cx,cy,r,startAngle);
+    const largeArcFlag = (endAngle-startAngle) <= 180 ? "0":"1";
+    return ["M", start.x, start.y, "A", r, r, 0, largeArcFlag, 0, end.x, end.y].join(" ");
+  }
+
+  function renderWheel(){
+    const svg = $('wheelSvg');
+    const cx=160, cy=160, r=116, strokeW=30;
+    const stats = computeStats();
+    const cycleLen = stats.cycleLenAvg;
+    const periodLen = stats.periodLenAvg;
+    const anglePerDay = 360/cycleLen;
+
+    const lastEntry = entries.length ? entries[entries.length-1] : null;
+    const ongoing = lastEntry && !lastEntry.end;
+    let dayIndex = 0, centerBig = '', centerSmall = '';
+
+    if(!lastEntry){
+      dayIndex = 0; centerBig = 'Belum ada data'; centerSmall = 'Tandai hari pertama haidmu untuk mulai melacak';
+    } else if(ongoing){
+      const dop = daysBetween(parseISO(lastEntry.start), today()) + 1;
+      dayIndex = Math.min(dop-1, cycleLen-1);
+      centerBig = `Hari ke-${dop}`; centerSmall = 'masa haid berlangsung';
+    } else {
+      const since = daysBetween(parseISO(lastEntry.start), today());
+      dayIndex = Math.min(since, cycleLen);
+      const untilNext = cycleLen - since;
+      if(untilNext >= 0){
+        centerBig = untilNext === 0 ? 'Perkiraan hari ini' : `${untilNext} hari lagi`;
+        centerSmall = 'menuju haid berikutnya';
+      } else {
+        centerBig = `Terlambat ${Math.abs(untilNext)} hari`; centerSmall = 'dari perkiraan siklus';
+      }
+    }
+
+    let parts = [];
+    parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${strokeW}"/>`);
+    const pStart = 0, pEnd = Math.min(periodLen, cycleLen);
+    parts.push(`<path d="${describeArc(cx,cy,r, pStart*anglePerDay, pEnd*anglePerDay)}" fill="none" stroke="var(--period)" stroke-width="${strokeW}" stroke-linecap="round"/>`);
+    let ovulationDay = cycleLen - 14; if(ovulationDay < 0) ovulationDay = 0;
+    let fStart = Math.max(pEnd, ovulationDay - 5), fEnd = Math.min(cycleLen, ovulationDay + 2);
+    if(fEnd > fStart){ parts.push(`<path d="${describeArc(cx,cy,r, fStart*anglePerDay, fEnd*anglePerDay)}" fill="none" stroke="var(--fertile)" stroke-width="${strokeW}" stroke-linecap="round"/>`); }
+    const ovS = ovulationDay, ovE = Math.min(cycleLen, ovulationDay+1);
+    if(ovE > ovS && ovS >= pEnd){ parts.push(`<path d="${describeArc(cx,cy,r, ovS*anglePerDay, ovE*anglePerDay)}" fill="none" stroke="var(--ovulation)" stroke-width="${strokeW}" stroke-linecap="round"/>`); }
+
+    for(let d=0; d<cycleLen; d+=7){
+      const p1 = pointOnCircle(cx,cy,r+strokeW/2+4, d*anglePerDay);
+      const p2 = pointOnCircle(cx,cy,r+strokeW/2+10, d*anglePerDay);
+      parts.push(`<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="var(--dim)" stroke-width="1.5"/>`);
+      const lp = pointOnCircle(cx,cy,r+strokeW/2+22, d*anglePerDay);
+      parts.push(`<text x="${lp.x}" y="${lp.y+3}" font-size="9.5" fill="var(--muted)" text-anchor="middle" font-family="Inter, sans-serif">${d}</text>`);
+    }
+
+    const markerAngle = Math.min(dayIndex, cycleLen-0.001) * anglePerDay;
+    const mp = pointOnCircle(cx,cy,r,markerAngle);
+    parts.push(`<circle cx="${mp.x}" cy="${mp.y}" r="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="3" class="pulse"/>`);
+    parts.push(`<text x="${cx}" y="${cy-6}" text-anchor="middle" font-family="Inter, sans-serif" font-size="19" font-weight="800" fill="var(--text)">${centerBig}</text>`);
+
+    svg.innerHTML = parts.join('');
+    $('subLine').textContent = centerSmall;
+    $('statCycle').textContent = stats.cycleCount >= 2 ? `${stats.cycleLenAvg} hari` : `~${settings.cycleLength} hari`;
+    $('statPeriod').textContent = (entries.filter(e=>e.end).length) ? `${stats.periodLenAvg} hari` : `~${settings.periodLength} hari`;
+    $('statCount').textContent = entries.length;
+
+    const btn = $('quickActionBtn');
+    if(ongoing){ btn.textContent = 'Tandai Selesai Haid Hari Ini'; btn.classList.add('secondary'); }
+    else { btn.textContent = 'Tandai Mulai Haid Hari Ini'; btn.classList.remove('secondary'); }
+  }
+
+  function buildProjections(){
+    const stats = computeStats();
+    const cycleLen = stats.cycleLenAvg, periodLen = stats.periodLenAvg;
+    const actualPeriod = entries.map(e => ({ start: parseISO(e.start), end: e.end ? parseISO(e.end) : today() }));
+    const predictedPeriod = [], predictedFertile = [], predictedOvulation = [];
+    if(entries.length){
+      const baseline = parseISO(entries[entries.length-1].start);
+      for(let k=1; k<=24; k++){
+        const pStart = addDays(baseline, k*cycleLen);
+        const pEnd = addDays(pStart, periodLen-1);
+        predictedPeriod.push({ start: pStart, end: pEnd });
+        let ov = addDays(pStart, -14);
+        predictedOvulation.push(ov);
+        predictedFertile.push({ start: addDays(ov,-5), end: addDays(ov,1) });
+      }
+    }
+    return { actualPeriod, predictedPeriod, predictedFertile, predictedOvulation };
+  }
+  function inRange(d, range){ return d >= toDateOnly(range.start) && d <= toDateOnly(range.end); }
+
+  function renderCalendar(){
+    $('calMonthLabel').textContent = `${FULL_MONTHS[calMonth.getMonth()]} ${calMonth.getFullYear()}`;
+    const proj = buildProjections();
+    const firstDay = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
+    const daysInMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 0).getDate();
+    const leading = (firstDay.getDay() + 6) % 7;
+    let html = '';
+    for(let i=0;i<leading;i++) html += `<div class="cal-cell empty"></div>`;
+    for(let day=1; day<=daysInMonth; day++){
+      const d = new Date(calMonth.getFullYear(), calMonth.getMonth(), day);
+      let cls = 'cal-cell';
+      if(proj.actualPeriod.some(r => inRange(d,r))) cls += ' in-period';
+      else if(proj.predictedPeriod.some(r => inRange(d,r))) cls += ' predicted-period';
+      else if(proj.predictedOvulation.some(o => toDateOnly(o).getTime() === d.getTime())) cls += ' predicted-ovulation';
+      else if(proj.predictedFertile.some(r => inRange(d,r))) cls += ' predicted-fertile';
+      if(d.getTime() === today().getTime()) cls += ' today';
+      html += `<div class="${cls}">${day}</div>`;
+    }
+    $('calGrid').innerHTML = html;
+  }
+
+  function renderEntryList(){
+    const list = $('entryList');
+    if(!entries.length){
+      list.innerHTML = `<div class="empty-note">Belum ada catatan. Tandai hari pertama haidmu di atas, atau tambahkan catatan lama secara manual di bawah.</div>`;
+      return;
+    }
+    const sorted = [...entries].sort((a,b)=> parseISO(b.start) - parseISO(a.start));
+    let html = '';
+    sorted.forEach(e => {
+      const startD = parseISO(e.start);
+      const dateLabel = e.end ? `${fmtShort(startD)} – ${fmtShort(parseISO(e.end))} ${startD.getFullYear()}` : `${fmt(startD)} (berlangsung)`;
+      const durationLabel = e.end ? `${daysBetween(startD, parseISO(e.end))+1} hari` : '';
+      const all = [...entries].sort((a,b)=> parseISO(a.start)-parseISO(b.start));
+      const pos = all.findIndex(x=>x.id===e.id);
+      let cycleLabel = '';
+      if(pos > 0){ const gap = daysBetween(parseISO(all[pos-1].start), startD); cycleLabel = `Siklus: ${gap} hari`; }
+      const metaParts = [durationLabel, cycleLabel].filter(Boolean).join(' · ');
+      html += `<div class="entry-row">
+        <div class="entry-main">
+          <div class="dates">${dateLabel}</div>
+          ${metaParts ? `<div class="meta">${metaParts}</div>` : ''}
+          ${e.note ? `<div class="note">${escapeHtml(e.note)}</div>` : ''}
+        </div>
+        <button class="del-btn" data-id="${e.id}" aria-label="Hapus catatan">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+        </button>
+      </div>`;
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('.del-btn').forEach(b=>{ b.addEventListener('click', ()=> deleteEntry(b.getAttribute('data-id'))); });
+  }
+
+  function escapeHtml(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+  function render(){ renderWheel(); renderEntryList(); renderCalendar(); }
+
+  async function deleteEntry(id){ entries = entries.filter(e=>e.id !== id); await saveEntries(); render(); }
+  function genId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  async function handleQuickAction(){
+    const lastEntry = entries.length ? entries[entries.length-1] : null;
+    const ongoing = lastEntry && !lastEntry.end;
+    if(ongoing){ lastEntry.end = toISO(today()); }
+    else { entries.push({ id: genId(), start: toISO(today()), end: null, note: '' }); entries.sort((a,b)=> parseISO(a.start)-parseISO(b.start)); }
+    await saveEntries(); render();
+  }
+
+  function showApp(){
+    $('loginCard').style.display = 'none';
+    $('appContent').style.display = 'block';
+    $('switchAccountBtn').style.display = 'flex';
+    $('settingsBtn').style.display = 'flex';
+  }
+  function showLogin(){
+    $('appContent').style.display = 'none';
+    $('loginCard').style.display = 'block';
+    $('switchAccountBtn').style.display = 'none';
+    $('settingsBtn').style.display = 'none';
+    $('settingsCard').style.display = 'none';
+    $('usernameInput').value = currentUsername || '';
+    $('usernameInput').focus();
+  }
+
+  async function doLogin(rawUsername){
+    const u = normalizeUsername(rawUsername);
+    if(!u){ $('usernameError').style.display = 'block'; return; }
+    $('usernameError').style.display = 'none';
+    currentUsername = u;
+    await rememberUsername(u);
+    await loadData();
+    applyDarkMode();
+    render();
+    showApp();
+  }
+
+  function init(){
+    $('quickActionBtn').addEventListener('click', handleQuickAction);
+
+    $('loginBtn').addEventListener('click', ()=> doLogin($('usernameInput').value));
+    $('usernameInput').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') doLogin($('usernameInput').value); });
+    $('switchAccountBtn').addEventListener('click', showLogin);
+
+    $('darkToggle').addEventListener('click', async ()=>{
+      uiPrefs.dark = !uiPrefs.dark;
+      applyDarkMode();
+      await saveUiPrefs();
+    });
+
+    $('tabWheelBtn').addEventListener('click', ()=>{
+      $('tabWheelBtn').classList.add('active'); $('tabWheelBtn').setAttribute('aria-selected','true');
+      $('tabCalBtn').classList.remove('active'); $('tabCalBtn').setAttribute('aria-selected','false');
+      $('panelWheel').classList.add('active'); $('panelCal').classList.remove('active');
+    });
+    $('tabCalBtn').addEventListener('click', ()=>{
+      $('tabCalBtn').classList.add('active'); $('tabCalBtn').setAttribute('aria-selected','true');
+      $('tabWheelBtn').classList.remove('active'); $('tabWheelBtn').setAttribute('aria-selected','false');
+      $('panelCal').classList.add('active'); $('panelWheel').classList.remove('active');
+      renderCalendar();
+    });
+
+    $('calPrev').addEventListener('click', ()=>{ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()-1, 1); renderCalendar(); });
+    $('calNext').addEventListener('click', ()=>{ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1); renderCalendar(); });
+
+    $('toggleFormBtn').addEventListener('click', ()=>{ $('manualForm').classList.toggle('open'); });
+
+    $('manualForm').addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      const start = $('inpStart').value, end = $('inpEnd').value, note = $('inpNote').value.trim();
+      $('formError').style.display = 'none';
+      if(!start) return;
+      if(end && parseISO(end) < parseISO(start)){ $('formError').style.display = 'block'; return; }
+      entries.push({ id: genId(), start, end: end || null, note });
+      entries.sort((a,b)=> parseISO(a.start)-parseISO(b.start));
+      await saveEntries();
+      $('manualForm').reset(); $('manualForm').classList.remove('open');
+      render();
+    });
+
+    $('settingsBtn').addEventListener('click', ()=>{
+      $('setCycle').value = settings.cycleLength; $('setPeriod').value = settings.periodLength;
+      const card = $('settingsCard');
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
+    });
+
+    $('saveSettingsBtn').addEventListener('click', async (ev)=>{
+      ev.preventDefault();
+      const c = parseInt($('setCycle').value, 10), p = parseInt($('setPeriod').value, 10);
+      if(c >= 15 && c <= 60) settings.cycleLength = c;
+      if(p >= 1 && p <= 15) settings.periodLength = p;
+      await saveSettings();
+      $('settingsCard').style.display = 'none';
+      render();
+    });
+
+    applyDarkMode();
+
+    getRememberedUsername().then(async (saved)=>{
+      if(saved){
+        $('usernameInput').value = saved;
+        await doLogin(saved);
+      } else {
+        showLogin();
+      }
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
